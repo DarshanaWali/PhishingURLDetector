@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PhishGuard — URL Safety Checker</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ─── NAVBAR ─── -->
+  <nav class="navbar">
+    <div class="nav-brand">🔐 PhishGuard</div>
+    <div class="nav-right">
+      <span class="nav-tag">🛡️ Cybersecurity Tool</span>
+      <span class="nav-tag">📅 2025</span>
+    </div>
+  </nav>
+
+  <!-- ─── HERO SECTION ─── -->
+  <section class="hero">
+    <div class="hero-badge">⚡ Powered by Java + DSA</div>
+    <h1>Phishing URL Detector</h1>
+    <p>Enter any URL below to instantly check if it's safe, suspicious, or a phishing attempt.</p>
+
+    <!-- ─── INPUT BOX ─── -->
+    <div class="search-box">
+      <input
+        type="text"
+        id="urlInput"
+        placeholder="e.g. http://paypal-login.xyz/verify"
+        autocomplete="off"
+      />
+      <button id="analyzeBtn" onclick="analyzeURL()">
+        🔍 Analyze
+      </button>
+    </div>
+
+    <!-- ─── EXAMPLE LINKS ─── -->
+    <div class="examples">
+      <span>Try:</span>
+      <a onclick="setExample('https://google.com')">google.com</a>
+      <a onclick="setExample('http://paypal-secure-login.xyz/verify')">paypal-login.xyz</a>
+      <a onclick="setExample('http://192.168.1.1/login')">IP address</a>
+      <a onclick="setExample('http://hdfc-secure-update.top/kyc')">hdfc fake</a>
+    </div>
+  </section>
+
+  <!-- ─── LOADING SPINNER ─── -->
+  <div id="loader" class="loader hidden">
+    <div class="spinner"></div>
+    <p>Analyzing URL...</p>
+  </div>
+
+  <!-- ─── RESULTS SECTION ─── -->
+  <section id="results" class="results hidden">
+
+    <!-- Verdict Card -->
+    <div id="verdictCard" class="verdict-card">
+      <div class="verdict-icon" id="verdictIcon">🔍</div>
+      <div class="verdict-text">
+        <h2 id="verdictLabel">Verdict</h2>
+        <p id="verdictDetail">Details appear here</p>
+      </div>
+      <div class="score-badge" id="scoreBadge">0</div>
+    </div>
+
+    <!-- ─── SCORE METER ─── -->
+    <div class="card">
+      <h3>📊 Risk Score Meter</h3>
+      <div class="meter-container">
+        <div class="meter-bar">
+          <div class="meter-fill" id="meterFill"></div>
+        </div>
+        <div class="meter-labels">
+          <span>SAFE</span>
+          <span>SUSPICIOUS</span>
+          <span>HIGH RISK</span>
+          <span>VERY HIGH</span>
+        </div>
+      </div>
+      <p class="score-text">Score: <strong id="scoreText">0</strong> / 20</p>
+    </div>
+
+    <!-- Analyze Another Button -->
+    <div class="another-url">
+      <p>Want to check another URL?</p>
+      <button class="reset-btn" onclick="resetForm()">
+        🔄 Check Another URL
+      </button>
+    </div>
+
+  </section>
+
+  <footer>
+    <p>PhishGuard &copy; 2025 &nbsp;|&nbsp; Built with Java &nbsp;|&nbsp; Trie · HashMap · LinkedList</p>
+  </footer>
+
+  <script>
+    function setExample(url) {
+      document.getElementById('urlInput').value = url;
+      analyzeURL();
+    }
+
+    async function analyzeURL() {
+      const input = document.getElementById('urlInput').value.trim();
+      if (!input) { alert('Please enter a URL to analyze!'); return; }
+
+      document.getElementById('loader').classList.remove('hidden');
+      document.getElementById('results').classList.add('hidden');
+      document.getElementById('analyzeBtn').disabled = true;
+
+      try {
+        const response = await fetch(`/analyze?url=${encodeURIComponent(input)}`);
+        const data = await response.json();
+        displayResults(data);
+      } catch (error) {
+        alert('Error connecting to server. Make sure Java server is running!');
+      } finally {
+        document.getElementById('loader').classList.add('hidden');
+        document.getElementById('analyzeBtn').disabled = false;
+      }
+    }
+
+    function displayResults(data) {
+      const results = document.getElementById('results');
+      results.classList.remove('hidden');
+
+      const score = parseInt(data.score);
+
+      // ── Verdict Card ──
+      const verdictCard = document.getElementById('verdictCard');
+      const icon        = document.getElementById('verdictIcon');
+      const label       = document.getElementById('verdictLabel');
+      const detail      = document.getElementById('verdictDetail');
+      const scoreBadge  = document.getElementById('scoreBadge');
+
+      verdictCard.className = 'verdict-card';
+      if (score <= 0) {
+        verdictCard.classList.add('safe');
+        icon.textContent  = '✅';
+        label.textContent = 'SAFE';
+      } else if (score <= 5) {
+        verdictCard.classList.add('suspicious');
+        icon.textContent  = '⚠️';
+        label.textContent = 'SUSPICIOUS';
+      } else if (score <= 10) {
+        verdictCard.classList.add('highrisk');
+        icon.textContent  = '🔴';
+        label.textContent = 'HIGH RISK';
+      } else {
+        verdictCard.classList.add('veryhigh');
+        icon.textContent  = '🚨';
+        label.textContent = 'VERY HIGH RISK';
+      }
+
+      detail.textContent     = data.detail;
+      scoreBadge.textContent = score;
+
+      // ── Score Meter ──
+      const maxScore  = 20;
+      const pct       = Math.min(Math.max(score, 0), maxScore) / maxScore * 100;
+      const meterFill = document.getElementById('meterFill');
+      meterFill.style.width = pct + '%';
+
+      if (score <= 0)       meterFill.style.background = '#22c55e';
+      else if (score <= 5)  meterFill.style.background = '#f59e0b';
+      else if (score <= 10) meterFill.style.background = '#ef4444';
+      else                  meterFill.style.background = '#7c3aed';
+
+      document.getElementById('scoreText').textContent = score;
+
+      results.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function resetForm() {
+      document.getElementById('urlInput').value = '';
+      document.getElementById('results').classList.add('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('urlInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') analyzeURL();
+      });
+    });
+  </script>
+
+</body>
+</html>
